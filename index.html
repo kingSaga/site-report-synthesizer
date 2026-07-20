@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Transform messy field data into executive-ready progress reports">
+  <meta name="theme-color" content="#e94560">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SiteSynth">
+
+  <title>Site-to-Office Report Synthesizer</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Icons -->
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192x192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512x512.png">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Preconnect for performance -->
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="badge" id="offlineBadge">📡 OFFLINE MODE</div>
+      <h1>🏗️ Site-to-Office Report Synthesizer</h1>
+      <p>Transform messy field data into executive-ready progress reports</p>
+    </header>
+
+    <!-- Main Body -->
+    <main class="app-body">
+      <!-- Offline Panel -->
+      <div class="offline-panel" id="offlinePanel">
+        <strong>📴 Offline Mode Active</strong> — Reports are saved locally and will sync when connection is restored. All core features remain functional.
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <button class="btn btn-offline" id="offlineBtn" onclick="toggleOfflineMode()">
+          <span id="offlineIcon">📡</span>
+          <span id="offlineText">Simulate Offline</span>
+        </button>
+        <button class="btn" onclick="showSavedReports()">
+          📁 Saved Reports (<span id="savedCount">0</span>)
+        </button>
+        <button class="btn btn-install" id="installBtn" onclick="showInstallModal()">
+          📲 Install App
+        </button>
+      </div>
+
+      <!-- Input Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="text" onclick="switchTab('text')">📝 Text Notes</button>
+        <button class="tab-btn" data-tab="voice" onclick="switchTab('voice')">🎙️ Voice Transcript</button>
+        <button class="tab-btn" data-tab="photo" onclick="switchTab('photo')">📸 Photo Log</button>
+      </div>
+
+      <!-- Text Input -->
+      <div class="input-wrapper active" id="text-input">
+        <textarea class="input-area" placeholder="Paste rough site notes, WhatsApp bullet points, or technician logs here...
+
+Example:
+- rebar crew showed up 2hrs late mon
+- crane op says wind too high tues afternoon
+- concrete pour slab B delayed to fri
+- safety: scaffold lvl 3 missing guardrail
+- MEP rough-in 80% done
+- steel delivery week 3 pushed to week 4"></textarea>
+      </div>
+
+      <!-- Voice Input -->
+      <div class="input-wrapper" id="voice-input">
+        <textarea class="input-area" placeholder="Paste voice-to-text transcript here...
+
+Example:
+Uh okay so Monday the rebar guys were like two hours late because their truck broke down on the highway um and then Tuesday we had to stop crane operations in the afternoon because the wind was gusting over 25 miles per hour safety guy said no-go..."></textarea>
+      </div>
+
+      <!-- Photo Input -->
+      <div class="input-wrapper" id="photo-input">
+        <label class="photo-label" for="photoUpload">
+          <span>📤</span> Upload handwritten site log photo
+        </label>
+        <input type="file" id="photoUpload" class="photo-upload" accept="image/*" onchange="handlePhotoUpload(this)">
+        <div id="photoPreview" style="margin-top:12px; text-align:center; display:none;">
+          <div style="background:#f1f3f5; padding:40px; border-radius:8px; color:#868e96; font-size:0.9rem;">
+            📝 [Simulated OCR Output]<br><br>
+            "Scaffold inspection 7/18 - L3 guardrail missing NE corner<br>
+            Concrete pour Slab B - delayed, supplier issue<br>
+            Rebar crew - late arrival 7/19<br>
+            MEP progress - 80% rough-in complete<br>
+            Wind stop - 7/20 2pm-5pm"
+          </div>
+        </div>
+      </div>
+
+      <!-- Sample Data -->
+      <div class="sample-bar">
+        <span class="sample-label">Try a sample:</span>
+        <button class="sample-chip" onclick="loadSample(1)">Construction Delay</button>
+        <button class="sample-chip" onclick="loadSample(2)">Safety Incident</button>
+        <button class="sample-chip" onclick="loadSample(3)">Mixed Progress</button>
+      </div>
+
+      <!-- Synthesize Button -->
+      <button class="btn btn-primary" id="synthesizeBtn" onclick="generateReport()">
+        ✨ Synthesize Executive Report
+      </button>
+
+      <!-- Typing Indicator -->
+      <div class="typing-indicator" id="typingIndicator">
+        <span>Translating field jargon</span>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+
+      <!-- Report Output -->
+      <div class="report-output" id="reportOutput">
+        <div class="report-meta">
+          <span class="report-badge">Executive Summary</span>
+          <span class="report-date" id="reportDate">Week of July 20, 2026</span>
+        </div>
+
+        <div class="section">
+          <div class="section-title">📋 Overview</div>
+          <div class="executive-summary" id="execSummary"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">📊 Project Health</div>
+          <div class="status-grid">
+            <div class="status-card">
+              <div class="status-value" id="overallProgress">72%</div>
+              <div class="status-label">Overall Progress</div>
+            </div>
+            <div class="status-card">
+              <div class="status-value" id="safetyStatus">⚠️</div>
+              <div class="status-label">Safety Status</div>
+            </div>
+            <div class="status-card">
+              <div class="status-value" id="scheduleStatus">🟡</div>
+              <div class="status-label">Schedule</div>
+            </div>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">🎯 Critical Path Updates</div>
+          <div class="critical-path" id="criticalPath"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">⚠️ Safety & Risk</div>
+          <div id="safetySection"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">📦 Material & Resource Delays</div>
+          <div id="delaySection"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">✅ Action Items</div>
+          <ul class="action-items" id="actionItems"></ul>
+        </div>
+
+        <div class="section">
+          <div class="section-title">📈 Next Week Outlook</div>
+          <div class="section-content" id="outlook"></div>
+        </div>
+
+        <div class="export-bar">
+          <button class="btn btn-pdf" onclick="exportToPDF()">📄 Export PDF</button>
+          <button class="btn" onclick="copyReport()">📋 Copy Text</button>
+          <button class="btn" onclick="saveReport()">💾 Save Offline</button>
+        </div>
+      </div>
+
+      <!-- Saved Reports Section -->
+      <div class="saved-reports" id="savedReportsSection" style="display:none;">
+        <div class="section-title" style="margin-top:24px;">📁 Saved Reports</div>
+        <div id="savedReportsList"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Install Modal -->
+  <div class="modal-overlay" id="installModal" onclick="if(event.target===this)closeInstallModal()">
+    <div class="modal">
+      <h3>📲 Install as Standalone App</h3>
+      <p>Choose how you want to deploy this tool for your team:</p>
+
+      <div class="install-options">
+        <div class="install-option" onclick="simulateInstall('pwa')">
+          <div class="install-option-icon">🌐</div>
+          <div class="install-option-text">
+            <div class="install-option-title">Progressive Web App (PWA)</div>
+            <div class="install-option-desc">Installs from browser. Works offline, auto-updates, no app store needed. Best for cross-platform deployment.</div>
+          </div>
+        </div>
+        <div class="install-option" onclick="simulateInstall('electron')">
+          <div class="install-option-icon">💻</div>
+          <div class="install-option-text">
+            <div class="install-option-title">Desktop App (Electron)</div>
+            <div class="install-option-desc">Native Windows/macOS/Linux app. Full file system access, system tray, native menus.</div>
+          </div>
+        </div>
+        <div class="install-option" onclick="simulateInstall('capacitor')">
+          <div class="install-option-icon">📱</div>
+          <div class="install-option-text">
+            <div class="install-option-title">Mobile App (Capacitor)</div>
+            <div class="install-option-desc">Native iOS/Android app. Camera access, push notifications, app store distribution.</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;">
+        <div class="section-title">manifest.json (PWA Config)</div>
+        <div class="manifest-preview">
+{<br>
+&nbsp;&nbsp;<span class="key">"name"</span>: <span class="string">"Site Report Synthesizer"</span>,<br>
+&nbsp;&nbsp;<span class="key">"short_name"</span>: <span class="string">"SiteSynth"</span>,<br>
+&nbsp;&nbsp;<span class="key">"start_url"</span>: <span class="string">"/"</span>,<br>
+&nbsp;&nbsp;<span class="key">"display"</span>: <span class="string">"standalone"</span>,<br>
+&nbsp;&nbsp;<span class="key">"background_color"</span>: <span class="string">"#1a1a2e"</span>,<br>
+&nbsp;&nbsp;<span class="key">"theme_color"</span>: <span class="string">"#e94560"</span>,<br>
+&nbsp;&nbsp;<span class="key">"icons"</span>: [<br>
+&nbsp;&nbsp;&nbsp;&nbsp;{ <span class="key">"src"</span>: <span class="string">"/icon-192.png"</span>, <span class="key">"sizes"</span>: <span class="string">"192x192"</span> },<br>
+&nbsp;&nbsp;&nbsp;&nbsp;{ <span class="key">"src"</span>: <span class="string">"/icon-512.png"</span>, <span class="key">"sizes"</span>: <span class="string">"512x512"</span> }<br>
+&nbsp;&nbsp;]<br>
+}
+        </div>
+      </div>
+
+      <button class="modal-close" onclick="closeInstallModal()">Close</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Scripts -->
+  <!-- jsPDF for PDF export (loaded from CDN, cached by Service Worker) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Application Logic -->
+  <script src="js/app.js"></script>
+</body>
+</html>
